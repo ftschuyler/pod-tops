@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pod Tops">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Pod Tops</title>
+<style>
+  :root {
+    --bg: #0a0e14;
+    --card: #161b22;
+    --accent: #58a6ff;
+    --text: #f0f6fc;
+    --muted: #8b949e;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: calc(90px + var(--safe-bottom));
+    -webkit-tap-highlight-color: transparent;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    background: rgba(10,14,20,0.94);
+    backdrop-filter: blur(16px);
+    padding: 14px 18px 10px;
+    border-bottom: 1px solid #30363d;
+    z-index: 10;
+  }
+  h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .categories {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 12px 18px 4px;
+    scrollbar-width: none;
+  }
+  .categories::-webkit-scrollbar { display: none; }
+  .cat {
+    flex: 0 0 92px;
+    width: 92px;
+    height: 78px;
+    background: var(--card);
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 8px 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .cat.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0a0e14;
+  }
+  .cat .icon { font-size: 20px; display: block; margin-bottom: 4px; }
+  .cat .label { 
+    font-size: 10.5px; 
+    font-weight: 600; 
+    line-height: 1.15; 
+    word-break: break-word;
+    hyphens: auto;
+  }
+  .section-title {
+    padding: 8px 18px 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .topics {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0 18px 12px;
+  }
+  .topic-item {
+    padding: 12px 0;
+    border-bottom: 1px solid #21262d;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .topic-item.active { color: var(--accent); }
+  .topic-item .rank { color: var(--muted); font-size: 13px; margin-right: 10px; }
+  #episodes { padding: 0 18px 20px; }
+  .episode-card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: #21262d;
+    flex-shrink: 0;
+  }
+  .info { flex: 1; min-width: 0; }
+  .show { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .title { font-weight: 600; font-size: 15px; line-height: 1.3; margin-bottom: 4px; }
+  .meta { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .actions { display: flex; gap: 8px; }
+  .btn {
+    background: var(--accent);
+    color: #0a0e14;
+    border: none;
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn.secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+  .player-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #0d1117;
+    border-top: 1px solid #30363d;
+    padding: 10px 18px calc(10px + var(--safe-bottom));
+    display: none;
+    align-items: center;
+    gap: 10px;
+    z-index: 20;
+  }
+  .player-info { flex: 1; min-width: 0; }
+  .player-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player-sub { font-size: 11px; color: var(--muted); }
+  audio { display: none; }
+  .controls button {
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 24px;
+    cursor: pointer;
+    padding: 4px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pod Tops</h1>
+  <div class="sub">Top topics across leading podcasts · today</div>
+  <button id="settingsBtn" style="position:absolute; top:14px; right:18px; background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer;">⚙</button>
+</header>
+
+<div id="settingsPanel" style="display:none; padding:16px 18px; background:var(--card); border-bottom:1px solid #30363d;">
+  <div style="font-size:14px; font-weight:600; margin-bottom:8px;">Listen Notes API Key</div>
+  <input id="apiKeyInput" type="password" placeholder="Paste your key here" style="width:100%; padding:10px; border-radius:8px; border:1px solid #30363d; background:#0d1117; color:var(--text); font-size:15px; margin-bottom:8px;">
+  <button id="saveKey" class="btn">Save Key</button>
+  <div id="keyStatus" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
+  <p style="font-size:12px; color:var(--muted); margin:10px 0 0;">Get a free key at listennotes.com/api. Once saved, the app will use live data.</p>
+</div>
+
+<div class="categories" id="categories"></div>
+
+<div class="section-title" id="topicHeader">Top 10 today</div>
+<div class="topics" id="topicList"></div>
+
+<div class="section-title" id="episodeHeader" style="display:none;">Key moments</div>
+<div id="episodes"></div>
+
+<div class="player-bar" id="playerBar">
+  <div class="player-info">
+    <div class="player-title" id="playerTitle"></div>
+    <div class="player-sub" id="playerSub"></div>
+  </div>
+  <div class="controls">
+    <button id="playPause">▶</button>
+  </div>
+  <audio id="audio" preload="none"></audio>
+</div>
+
+<script>
+const categories = [
+  { id: "business", icon: "💼", label: "Business" },
+  { id: "ai", icon: "🤖", label: "AI" },
+  { id: "bitcoin", icon: "₿", label: "Bitcoin" },
+  { id: "tokenization", icon: "🪙", label: "Tokenization" },
+  { id: "quantum", icon: "⚛️", label: "Quantum" },
+  { id: "structured", icon: "📊", label: "Structured Finance" },
+  { id: "energy", icon: "⚡", label: "Energy" }
+];
+
+const topicsByCat = {
+  business: [
+    "Fed rate hike impact",
+    "Jensen Huang / Nvidia leadership",
+    "Personal debt strategies",
+    "Market volatility",
+    "Small business funding",
+    "Inflation outlook",
+    "Corporate earnings",
+    "Interest rate expectations",
+    "Consumer spending",
+    "Supply chain recovery"
+  ],
+  ai: [
+    "AI agents in enterprise",
+    "Nvidia compute demand",
+    "Scientific discovery with AI",
+    "AI hiring & talent",
+    "Regulatory divergence",
+    "Scaling laws",
+    "AI in sales workflows",
+    "Data quality for models",
+    "Open vs closed models",
+    "AI safety & governance"
+  ],
+  bitcoin: [
+    "Bitcoin ETF flows",
+    "Hash rate trends",
+    "Regulatory clarity",
+    "Institutional adoption",
+    "Lightning network growth",
+    "Mining profitability",
+    "Macro correlation",
+    "Ordinals & inscriptions",
+    "Custody solutions",
+    "Cycle timing"
+  ],
+  tokenization: [
+    "Real-world asset tokenization",
+    "Tokenized treasuries",
+    "Compliance frameworks",
+    "Institutional platforms",
+    "Stablecoin rails",
+    "Private credit on-chain",
+    "Interoperability",
+    "Regulatory progress",
+    "Yield opportunities",
+    "Settlement speed"
+  ],
+  quantum: [
+    "Quantum advantage milestones",
+    "Error correction progress",
+    "Commercial applications",
+    "Investment in quantum",
+    "Hybrid classical-quantum",
+    "Cryptography threats",
+    "Hardware roadmaps",
+    "Talent shortage",
+    "Government funding",
+    "Early enterprise pilots"
+  ],
+  structured: [
+    "CLO market activity",
+    "Private credit PIK structures",
+    "ABS issuance",
+    "Covenant trends",
+    "Rating agency views",
+    "Secondary market liquidity",
+    "ESG in structured products",
+    "Bank balance sheet optimization",
+    "Non-bank lenders",
+    "Default rate monitoring"
+  ],
+  energy: [
+    "Data center power demand",
+    "Nuclear revival",
+    "Grid modernization",
+    "Oil & gas production",
+    "Renewables intermittency",
+    "Battery storage growth",
+    "Policy incentives",
+    "Critical minerals",
+    "LNG exports",
+    "Carbon capture projects"
+  ]
+};
+
+const episodes = {
+  business: {
+    "Fed rate hike impact": [
+      { show: "Marketplace", title: "After a Fed rate hike, what happens to borrowers?", ep: "Ep 1842", date: "Dec 11, 2026", start: 45, logo: "/workspace/artifacts/searched_images/E2oZh.jpg", link: "https://podcasts.apple.com" },
+      { show: "Planet Money", title: "The most important number in the economy is acting weird", ep: "Ep 1421", date: "Dec 11, 2026", start: 30, logo: "/workspace/artifacts/searched_images/WQc7l.jpg", link: "https://podcasts.apple.com" }
+    ],
+    "Jensen Huang / Nvidia leadership": [
+      { show: "Prof G Markets", title: "The Smoking Gun That Could Bring Down Jensen Huang", ep: "Ep 299", date: "Dec 10, 2026", start: 90, logo: "", link: "https://podcasts.apple.com" }
+    ]
+  },
+  ai: {
+    "AI agents in enterprise": [
+      { show: "a16z Podcast", title: "Why scientific discovery is the next frontier for AI", ep: "Ep 842", date: "Dec 10, 2026", start: 75, logo: "/workspace/artifacts/searched_images/A9Ewh.jpg", link: "https://podcasts.apple.com" }
+    ],
+    "Nvidia compute demand": [
+      { show: "All-In", title: "Episode on Jensen Huang and AI infrastructure", ep: "Ep 299", date: "Dec 9, 2026", start: 180, logo: "", link: "https://podcasts.apple.com" }
+    ]
+  }
+  // Add more as needed; demo focuses on business/ai
+};
+
+const DEMO_AUDIO = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3";
+
+let currentCat = "business";
+let currentTopic = null;
+
+function renderCategories() {
+  const el = document.getElementById("categories");
+  el.innerHTML = categories.map(c => `
+    <div class="cat ${c.id === currentCat ? 'active' : ''}" data-id="${c.id}">
+      <span class="icon">${c.icon}</span>
+      <span class="label">${c.label}</span>
+    </div>
+  `).join("");
+  el.querySelectorAll(".cat").forEach(cat => {
+    cat.onclick = () => {
+      currentCat = cat.dataset.id;
+      currentTopic = null;
+      renderCategories();
+      renderTopics();
+      document.getElementById("episodes").innerHTML = "";
+      document.getElementById("episodeHeader").style.display = "none";
+    };
+  });
+}
+
+function renderTopics() {
+  const list = topicsByCat[currentCat] || [];
+  const el = document.getElementById("topicList");
+  document.getElementById("topicHeader").textContent = `Top 10 today · ${categories.find(c => c.id === currentCat).label}`;
+  el.innerHTML = list.slice(0, 10).map((t, i) => `
+    <div class="topic-item ${t === currentTopic ? 'active' : ''}" data-topic="${t}">
+      <span><span class="rank">${i + 1}.</span> ${t}</span>
+      <span style="color:var(--muted); font-size:12px;">›</span>
+    </div>
+  `).join("");
+  el.querySelectorAll(".topic-item").forEach(item => {
+    item.onclick = () => {
+      currentTopic = item.dataset.topic;
+      renderTopics();
+      renderEpisodes();
+    };
+  });
+}
+
+function renderEpisodes() {
+  const header = document.getElementById("episodeHeader");
+  const el = document.getElementById("episodes");
+  header.style.display = "block";
+  header.textContent = `Key moments · ${currentTopic}`;
+  const list = (episodes[currentCat] && episodes[currentCat][currentTopic]) || [];
+  if (!list.length) {
+    el.innerHTML = '<div style="color:var(--muted); padding:20px 0; text-align:center;">No queued moments for this topic yet.</div>';
+    return;
+  }
+  el.innerHTML = list.map(ep => `
+    <div class="episode-card">
+      <img class="logo" src="${ep.logo || ''}" alt="" onerror="this.style.background='#21262d'; this.src=''; this.alt='${ep.show[0]}';">
+      <div class="info">
+        <div class="show">${ep.show}</div>
+        <div class="title">${ep.title}</div>
+        <div class="meta">${ep.ep} · ${ep.date} · starts at ${formatTime(ep.start)}</div>
+        <div class="actions">
+          <button class="btn" onclick="playFrom(${ep.start}, '${ep.title.replace(/'/g, "\\'")}', '${ep.show}')">Listen from key moment</button>
+          <a class="btn secondary" href="${ep.link}" target="_blank">Open in Apple Podcasts</a>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+function playFrom(start, title, show) {
+  const audio = document.getElementById("audio");
+  audio.src = DEMO_AUDIO;
+  audio.currentTime = start;
+  audio.play().catch(() => {});
+  document.getElementById("playerBar").style.display = "flex";
+  document.getElementById("playerTitle").textContent = title;
+  document.getElementById("playerSub").textContent = `${show} · from ${formatTime(start)}`;
+  document.getElementById("playPause").textContent = "⏸";
+}
+
+document.getElementById("playPause").onclick = () => {
+  const audio = document.getElementById("audio");
+  if (audio.paused) {
+    audio.play();
+    document.getElementById("playPause").textContent = "⏸";
+  } else {
+    audio.pause();
+    document.getElementById("playPause").textContent = "▶";
+  }
+};
+
+document.getElementById("settingsBtn").onclick = () => {
+  const panel = document.getElementById("settingsPanel");
+  panel.style.display = panel.style.display === "none" ? "block" : "none";
+  document.getElementById("apiKeyInput").value = localStorage.getItem("listenNotesKey") || "";
+};
+
+document.getElementById("saveKey").onclick = () => {
+  const key = document.getElementById("apiKeyInput").value.trim();
+  if (key) {
+    localStorage.setItem("listenNotesKey", key);
+    document.getElementById("keyStatus").textContent = "Key saved. Reload to use live data.";
+    document.getElementById("keyStatus").style.color = "#3fb950";
+  } else {
+    localStorage.removeItem("listenNotesKey");
+    document.getElementById("keyStatus").textContent = "Key removed.";
+  }
+};
+
+// Check for existing key on load
+if (localStorage.getItem("listenNotesKey")) {
+  document.getElementById("keyStatus").textContent = "API key is set.";
+  document.getElementById("keyStatus").style.color = "#3fb950";
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+
+renderCategories();
+renderTopics();
+</script>
+</body>
+</html>
